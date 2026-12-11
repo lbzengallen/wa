@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#075E54">
+  <title>打开 WhatsApp</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #e7f3ef;
+      --card: #ffffff;
+      --text: #14221e;
+      --muted: #5d6f69;
+      --green: #075E54;
+      --green-press: #054c44;
+      --accent: #075E54;
+      --line: #c5ddd6;
+      --code-bg: #f3f7f6;
+      --shadow: 0 10px 30px rgba(7, 94, 84, 0.12);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1714;
+        --card: #162722;
+        --text: #f3faf7;
+        --muted: #b7c9c2;
+        --green: #075E54;
+        --green-press: #054c44;
+        --accent: #7ddec8;
+        --line: #3d6b60;
+        --code-bg: #0f1e1a;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 18px;
+      padding: 28px 22px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+
+    .phone {
+      margin: 10px 0 18px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    a.btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: center;
+    }
+
+    a.primary {
+      background: var(--green);
+      color: #fff;
+    }
+
+    a.primary:active { background: var(--green-press); }
+
+    a.secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--line);
+    }
+
+    a.btn:focus-visible {
+      outline: 3px solid #25D366;
+      outline-offset: 2px;
+    }
+
+    code {
+      display: block;
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92rem;
+      word-break: break-all;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" id="app">
+    <h1>正在准备跳转…</h1>
+    <p>如果页面没有自动打开 WhatsApp，请确认浏览器允许跳转。</p>
+    <noscript>
+      <p>此页面需要 JavaScript。用法：</p>
+      <code>?phone=6582204557&amp;text=你好</code>
+    </noscript>
+  </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var rawPhone = params.get("phone");
+      if (rawPhone == null) rawPhone = params.get("p");
+      if (rawPhone == null) rawPhone = "";
+
+      var text = params.get("text");
+      if (text == null) text = params.get("t");
+      if (text == null) text = "";
+
+      var digits = String(rawPhone).replace(/\D/g, "");
+      var app = document.getElementById("app");
+
+      function empty(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      function add(parent, tag, text, className) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        parent.appendChild(node);
+        return node;
+      }
+
+      function isIOS() {
+        var ua = navigator.userAgent || "";
+        if (/iPhone|iPad|iPod/.test(ua)) return true;
+        return /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+      }
+
+      if (!digits) {
+        empty(app);
+        add(app, "h1", "缺少电话号码");
+        add(app, "p", "请在链接中带上电话号码。例如：");
+        add(app, "code", "?phone=6582204557&text=你好");
+        add(app, "p", "phone（或 p）是号码，可含 +、空格和连字符；text（或 t）是可选的预填消息。", "hint");
+        return;
+      }
+
+      var businessUrl = "whatsapp-smb://send?phone=" + digits;
+      var webUrl = "https://wa.me/" + digits;
+      if (text.length > 0) {
+        var encoded = encodeURIComponent(text);
+        businessUrl += "&text=" + encoded;
+        webUrl += "?text=" + encoded;
+      }
+
+      var ios = isIOS();
+      empty(app);
+      add(app, "h1", ios ? "正在打开 WhatsApp 商业版…" : "正在打开 WhatsApp…");
+      add(app, "p", "如果没有自动跳转，请点下面的按钮。", "hint");
+      add(app, "p", digits, "phone");
+
+      var actions = add(app, "div", null, "actions");
+      var primary = add(actions, "a", "打开 WhatsApp 商业版", "btn primary");
+      primary.href = businessUrl;
+      var secondary = add(actions, "a", "用 wa.me 打开", "btn secondary");
+      secondary.href = webUrl;
+
+      try {
+        window.location.replace(ios ? businessUrl : webUrl);
+      } catch (err) {}
+    })();
+  </script>
+</body>
+</html>
